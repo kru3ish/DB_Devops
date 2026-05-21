@@ -1,0 +1,37 @@
+pipeline:
+  name: Flyway Rollback
+  identifier: flyway_rollback
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Rollback Dev
+        identifier: rollback_dev
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: rollback_ops
+                  identifier: rollback_ops
+                  steps:
+                    - step:
+                        type: DBSchemaRollback
+                        name: Flyway Undo
+                        identifier: flyway_undo
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_dev
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+

@@ -1,0 +1,16 @@
+{
+  "changelog": {
+    "connector": "flyway_db_schema_repo",
+    "location": "sql"
+  },
+  "created": 1779343030,
+  "identifier": "flyway_schema",
+  "instanceCount": 4,
+  "migrationType": "Flyway",
+  "name": "Flyway Schema",
+  "parentId": "gR17JNw4Svi4erah5CoFBw",
+  "schemaSourceType": "Git",
+  "type": "Repository",
+  "updated": 1779343030,
+  "usePercona": false
+}

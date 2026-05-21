@@ -1,0 +1,27 @@
+{
+  "name": "pg_db_schema_repo",
+  "identifier": "pg_db_schema_repo",
+  "description": null,
+  "accountIdentifier": "Npsd6WrETY-Baq6iHeOHGw",
+  "orgIdentifier": "default",
+  "projectIdentifier": "default_project",
+  "tags": {},
+  "type": "Git",
+  "spec": {
+    "url": "https://git.harness.io/Npsd6WrETY-Baq6iHeOHGw/default/default_project/pg_db_schema.git",
+    "validationRepo": null,
+    "branchName": null,
+    "delegateSelectors": [],
+    "executeOnDelegate": false,
+    "isAnonymous": null,
+    "proxy": false,
+    "ignoreTestConnection": false,
+    "type": "Http",
+    "connectionType": "Repo",
+    "spec": {
+      "username": "harness",
+      "usernameRef": null,
+      "passwordRef": "account.HARNESS_PAT"
+    }
+  }
+}

@@ -1,0 +1,95 @@
+pipeline:
+  name: Flyway Full Promotion
+  identifier: flyway_full_promotion
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Migrate Dev
+        identifier: migrate_dev
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: dev_ops
+                  identifier: dev_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate Dev
+                        identifier: flyway_migrate_dev
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_dev
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+    - stage:
+        name: Migrate QA
+        identifier: migrate_qa
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: qa_ops
+                  identifier: qa_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate QA
+                        identifier: flyway_migrate_qa
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_qa
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+    - stage:
+        name: Migrate Prod
+        identifier: migrate_prod
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: prod_ops
+                  identifier: prod_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate Prod
+                        identifier: flyway_migrate_prod
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_prod
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+

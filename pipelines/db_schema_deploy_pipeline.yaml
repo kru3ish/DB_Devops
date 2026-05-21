@@ -1,0 +1,48 @@
+pipeline:
+  name: DB Schema Deploy Pipeline
+  identifier: db_schema_deploy_pipeline
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Deploy Schema
+        identifier: deploy_schema
+        description: "Apply DB schema changes and rollback on failure"
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: schema_operations
+                  identifier: schema_operations
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Apply Schema to Dev
+                        identifier: DBSchemaApply_dev
+                        spec:
+                          connectorRef: account.harnessImage
+                          dbSchema: pg_schema
+                          dbInstance: pg_dev
+                        timeout: 10m
+                    - step:
+                        type: DBSchemaRollback
+                        name: Rollback Schema
+                        identifier: DBSchemaRollback_1
+                        spec:
+                          connectorRef: account.harnessImage
+                          dbSchema: pg_schema
+                          dbInstance: pg_dev
+                          changeSetCount: 1
+                        timeout: 10m
+                        when:
+                          stageStatus: Failure
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}

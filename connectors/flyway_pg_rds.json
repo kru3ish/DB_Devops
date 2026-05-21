@@ -1,0 +1,25 @@
+{
+  "name": "flyway_pg_rds",
+  "identifier": "flyway_pg_rds",
+  "description": null,
+  "accountIdentifier": "Npsd6WrETY-Baq6iHeOHGw",
+  "orgIdentifier": "default",
+  "projectIdentifier": "default_project",
+  "tags": {},
+  "type": "JDBC",
+  "spec": {
+    "url": "jdbc:postgresql://pg-db-devops.cvmooc4ymezl.us-west-2.rds.amazonaws.com:5432/pgdbdevops",
+    "auth": {
+      "type": "UsernamePassword",
+      "spec": {
+        "username": "dbadmin",
+        "usernameRef": null,
+        "passwordRef": "rds_master_password"
+      }
+    },
+    "delegateSelectors": [
+      "ise-lab"
+    ],
+    "ignoreTestConnection": false
+  }
+}

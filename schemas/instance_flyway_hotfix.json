@@ -1,0 +1,14 @@
+{
+  "branch": "hotfix/add-shipping-address",
+  "connector": "flyway_pg_rds",
+  "context": "hotfix",
+  "created": 1779343040,
+  "identifier": "flyway_hotfix",
+  "lastAppliedTag": "13",
+  "lastDeployedChangeSetTag": "12",
+  "name": "Flyway Hotfix",
+  "schemaId": "be689fdf-1633-4059-b3c0-04350ead6e12",
+  "schemaIdentifier": "flyway_schema",
+  "toOnboard": true,
+  "updated": 1779343040
+}

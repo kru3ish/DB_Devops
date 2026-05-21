@@ -1,0 +1,37 @@
+pipeline:
+  name: Flyway Deploy Dev
+  identifier: flyway_deploy_dev
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Flyway Migrate Dev
+        identifier: flyway_migrate_dev
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: flyway_ops
+                  identifier: flyway_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate
+                        identifier: flyway_migrate
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_dev
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+

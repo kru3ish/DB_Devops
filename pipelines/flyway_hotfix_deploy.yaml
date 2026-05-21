@@ -1,0 +1,37 @@
+pipeline:
+  name: Flyway Hotfix Deploy
+  identifier: flyway_hotfix_deploy
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Apply Hotfix
+        identifier: apply_hotfix
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: hotfix_ops
+                  identifier: hotfix_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Hotfix Migrate
+                        identifier: flyway_hotfix_migrate
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_hotfix
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+            rollbackSteps: []
+          serviceDependencies: []
+        tags: {}
+
