@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harness Database DevOps - Complete Implementation Guide</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0a0a0a; color: #e0e0e0; overflow: hidden; }
+
+.slide-container { width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+.slide { width: 100vw; height: 100vh; display: none; padding: 60px 80px; position: absolute; top: 0; left: 0; flex-direction: column; justify-content: flex-start; }
+.slide.active { display: flex; }
+
+/* Backgrounds */
+.bg-dark { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); }
+.bg-blue { background: linear-gradient(135deg, #0a1628 0%, #1a3a5c 100%); }
+.bg-purple { background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 100%); }
+.bg-green { background: linear-gradient(135deg, #0a1f0a 0%, #1a3d1a 100%); }
+.bg-orange { background: linear-gradient(135deg, #1f1a0a 0%, #3d2a0a 100%); }
+.bg-red { background: linear-gradient(135deg, #1f0a0a 0%, #3d1a1a 100%); }
+
+/* Decorative elements */
+.slide::before { content: ''; position: absolute; top: -50%; right: -20%; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(0,120,255,0.05) 0%, transparent 70%); pointer-events: none; }
+.slide::after { content: ''; position: absolute; bottom: 20px; right: 40px; font-size: 14px; color: rgba(255,255,255,0.3); }
+
+/* Typography */
+h1 { font-size: 3.2em; font-weight: 700; margin-bottom: 20px; background: linear-gradient(135deg, #00d4ff, #7b68ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2; }
+h2 { font-size: 2.2em; font-weight: 600; margin-bottom: 16px; color: #ffffff; }
+h3 { font-size: 1.4em; font-weight: 600; margin-bottom: 12px; color: #7b9fcc; }
+p { font-size: 1.1em; line-height: 1.7; color: #b0b8c4; margin-bottom: 12px; }
+.subtitle { font-size: 1.3em; color: #8b9dc3; margin-bottom: 30px; }
+
+/* Lists */
+ul, ol { padding-left: 24px; margin-bottom: 16px; }
+li { font-size: 1.05em; line-height: 1.8; color: #c0c8d4; margin-bottom: 4px; }
+li strong { color: #00d4ff; }
+
+/* Code */
+code { background: rgba(0,120,255,0.1); border: 1px solid rgba(0,120,255,0.2); padding: 2px 8px; border-radius: 4px; font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.9em; color: #7dd3fc; }
+pre { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 16px 20px; overflow-x: auto; margin: 12px 0; font-size: 0.85em; line-height: 1.5; }
+pre code { background: none; border: none; padding: 0; color: #a5d6ff; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.95em; }
+th { background: rgba(0,120,255,0.15); color: #7dd3fc; padding: 12px 16px; text-align: left; border-bottom: 2px solid rgba(0,120,255,0.3); font-weight: 600; }
+td { padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #c0c8d4; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* Cards */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 20px 0; }
+.card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 24px; transition: all 0.3s; }
+.card:hover { border-color: rgba(0,120,255,0.3); background: rgba(0,120,255,0.03); }
+.card h3 { color: #00d4ff; margin-bottom: 8px; font-size: 1.1em; }
+.card p { font-size: 0.95em; color: #8b9dc3; }
+
+/* Status badges */
+.badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8em; font-weight: 600; margin: 2px 4px; }
+.badge-success { background: rgba(0,200,83,0.15); color: #4ade80; border: 1px solid rgba(0,200,83,0.3); }
+.badge-error { background: rgba(255,59,48,0.15); color: #ff6b6b; border: 1px solid rgba(255,59,48,0.3); }
+.badge-warning { background: rgba(255,159,10,0.15); color: #fbbf24; border: 1px solid rgba(255,159,10,0.3); }
+.badge-info { background: rgba(0,120,255,0.15); color: #60a5fa; border: 1px solid rgba(0,120,255,0.3); }
+
+/* Error/Fix blocks */
+.error-block { background: rgba(255,59,48,0.08); border-left: 4px solid #ff6b6b; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 8px 0; }
+.fix-block { background: rgba(0,200,83,0.08); border-left: 4px solid #4ade80; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 8px 0; }
+.error-block p, .fix-block p { margin: 0; font-size: 0.95em; }
+
+/* Navigation */
+.nav { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 100; background: rgba(0,0,0,0.8); padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1); }
+.nav button { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 0.9em; transition: all 0.2s; }
+.nav button:hover { background: rgba(0,120,255,0.3); border-color: rgba(0,120,255,0.5); }
+.slide-counter { color: rgba(255,255,255,0.5); font-size: 0.9em; display: flex; align-items: center; padding: 0 12px; }
+
+/* Diagram */
+.diagram { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 24px; font-family: monospace; white-space: pre; font-size: 0.82em; line-height: 1.6; color: #7dd3fc; overflow-x: auto; }
+
+/* Two column */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 20px; }
+.col { }
+
+/* Flow steps */
+.flow { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.flow-step { background: rgba(0,120,255,0.1); border: 1px solid rgba(0,120,255,0.3); padding: 8px 16px; border-radius: 6px; font-size: 0.9em; color: #7dd3fc; }
+.flow-arrow { color: rgba(255,255,255,0.3); font-size: 1.2em; }
+
+/* Scrollable content */
+.scroll-content { overflow-y: auto; max-height: calc(100vh - 180px); padding-right: 20px; }
+.scroll-content::-webkit-scrollbar { width: 6px; }
+.scroll-content::-webkit-scrollbar-track { background: transparent; }
+.scroll-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+/* Logo area */
+.logo-area { position: absolute; top: 30px; right: 40px; display: flex; align-items: center; gap: 10px; }
+.logo-area span { font-size: 1.1em; font-weight: 600; color: rgba(255,255,255,0.4); }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,120,255,0.08); border: 1px solid rgba(0,120,255,0.2); border-radius: 8px; padding: 16px 20px; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<div class="slide-container">
+
+<!-- Slide 1: Title -->
+<div class="slide bg-dark active">
+  <div class="logo-area"><span>HARNESS</span></div>
+  <div style="display:flex; flex-direction:column; justify-content:center; height:100%;">
+    <h1>Database DevOps<br>Complete Implementation</h1>
+    <p class="subtitle">Liquibase + Flyway + IaCM on PostgreSQL/AWS</p>
+    <p style="color:#5a6a7a; margin-top:40px;">Built for: Prime Account Demo<br>
+    Account: <code>Npsd6WrETY-Baq6iHeOHGw</code><br>
+    Org: <code>default</code> / Project: <code>default_project</code></p>
+    <div style="margin-top:40px;">
+      <span class="badge badge-success">IaCM</span>
+      <span class="badge badge-info">Liquibase</span>
+      <span class="badge badge-warning">Flyway</span>
+      <span class="badge badge-success">PostgreSQL</span>
+      <span class="badge badge-info">AWS RDS</span>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 2: What We Built -->
+<div class="slide bg-blue">
+  <h2>What We Built - Overview</h2>
+  <p class="subtitle">End-to-end database schema management with two migration tools</p>
+  <div class="card-grid">
+    <div class="card">
+      <h3>Infrastructure (IaCM)</h3>
+      <p>Self-contained Terraform that provisions VPC + Subnets + RDS PostgreSQL on AWS via OpenTofu 1.11.2</p>
+    </div>
+    <div class="card">
+      <h3>Liquibase Stack</h3>
+      <p>changelog.yml + SQL migrations, 3 environments (Dev/QA/Prod), context-based filtering, deploy + rollback pipelines</p>
+    </div>
+    <div class="card">
+      <h3>Flyway Stack</h3>
+      <p>Versioned SQL migrations (V10-V13), undo files (U12/U13), 4 environments, hotfix branch workflow</p>
+    </div>
+    <div class="card">
+      <h3>Pipelines</h3>
+      <p>8+ pipelines covering: deploy, promote, rollback, hotfix, IaCM provision/destroy - all tested and passing</p>
+    </div>
+  </div>
+  <div style="margin-top:30px;">
+    <h3>Resources Created</h3>
+    <table>
+      <tr><th>Category</th><th>Count</th><th>Items</th></tr>
+      <tr><td>Connectors</td><td>5</td><td>2 Git, 2 JDBC, 1 AWS</td></tr>
+      <tr><td>Secrets</td><td>3</td><td>AWS keys, RDS password</td></tr>
+      <tr><td>Repos</td><td>2</td><td>pg_db_schema, flyway_db_schema</td></tr>
+      <tr><td>DB Schemas</td><td>2</td><td>pg_schema (Liquibase), flyway_schema (Flyway)</td></tr>
+      <tr><td>DB Instances</td><td>7</td><td>3 Liquibase + 4 Flyway</td></tr>
+      <tr><td>Pipelines</td><td>8+</td><td>Deploy, promote, rollback, hotfix, IaCM</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Slide 3: Architecture -->
+<div class="slide bg-purple">
+  <h2>Architecture</h2>
+  <p class="subtitle">How all the pieces connect</p>
+  <div class="diagram">
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          HARNESS PLATFORM                                │
+│                                                                          │
+│  ┌────────────────┐     ┌──────────────────┐     ┌──────────────────┐  │
+│  │  Git Repos     │     │   DB Schemas     │     │   Pipelines      │  │
+│  │  (Harness Code)│────▶│  Liquibase/Flyway│────▶│  Deploy/Rollback │  │
+│  └────────────────┘     └──────────────────┘     └────────┬─────────┘  │
+│         │                        │                         │            │
+│         │                        ▼                         ▼            │
+│         │               ┌──────────────────┐    ┌──────────────────┐   │
+│         │               │  DB Instances    │    │  Step Groups      │   │
+│         │               │  Dev/QA/Prod/    │    │  (K8s infra)     │   │
+│         │               │  Hotfix          │    └────────┬─────────┘   │
+│         │               └──────────────────┘             │             │
+└─────────┼────────────────────────────────────────────────┼─────────────┘
+          │                                                 │
+          ▼                                                 ▼
+┌──────────────────┐                           ┌──────────────────────┐
+│  Git Repository  │                           │  DELEGATE (K8s Pod)  │
+│  - changelog.yml │                           │  - Runs migrations   │
+│  - sql/*.sql     │                           │  - Network → RDS     │
+│  - terraform/    │                           │  - Selector: ise-lab │
+└──────────────────┘                           └──────────┬───────────┘
+                                                          │
+                                                          ▼
+                                               ┌──────────────────────┐
+                                               │  AWS RDS PostgreSQL  │
+                                               │  pg-db-devops        │
+                                               │  :5432/pgdbdevops    │
+                                               └──────────────────────┘
+  </div>
+</div>
+
+<!-- Slide 4: Step-by-Step - Infrastructure -->
+<div class="slide bg-green">
+  <h2>Step 1: Infrastructure Provisioning (IaCM)</h2>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div class="col">
+        <h3>What We Did</h3>
+        <ol>
+          <li>Created IaCM Workspace (<code>rds_postgres_workspace</code>)</li>
+          <li>Wrote self-contained Terraform (VPC + Subnets + RDS)</li>
+          <li>Used <code>account.AWS_Connector</code> (InheritFromDelegate)</li>
+          <li>Ran IaCM pipeline: Init → Plan → Apply</li>
+          <li>Got RDS endpoint from outputs</li>
+        </ol>
+
+        <h3 style="margin-top:20px;">Key Config</h3>
+        <pre><code>resource "aws_db_instance" "pg" {
+  identifier          = "pg-db-devops"
+  engine              = "postgres"
+  instance_class      = "db.t3.micro"
+  allocated_storage   = 20
+  publicly_accessible = true
+  skip_final_snapshot = true
+  db_name             = "pgdbdevops"
+  username            = "dbadmin"
+  password            = var.db_password
+}</code></pre>
+      </div>
+      <div class="col">
+        <h3>Errors We Hit</h3>
+        <div class="error-block">
+          <p><strong>engine_version not available</strong><br>Tried 15.4, 15.7, 16.4 - none existed in us-west-2</p>
+        </div>
+        <div class="fix-block">
+          <p><strong>Fix:</strong> Remove <code>engine_version</code> entirely, let AWS choose default</p>
+        </div>
+
+        <div class="error-block">
+          <p><strong>Invalid RDS password</strong><br>Password contained <code>/</code>, <code>@</code>, <code>"</code> characters</p>
+        </div>
+        <div class="fix-block">
+          <p><strong>Fix:</strong> Use alphanumeric + simple special chars only</p>
+        </div>
+
+        <div class="error-block">
+          <p><strong>DBSubnetGroupAlreadyExists</strong><br>Orphaned from previous failed runs</p>
+        </div>
+        <div class="fix-block">
+          <p><strong>Fix:</strong> Rename subnet group in TF or delete orphan in AWS console</p>
+        </div>
+
+        <div class="error-block">
+          <p><strong>State out of sync</strong><br>User manually deleted VPC in AWS console</p>
+        </div>
+        <div class="fix-block">
+          <p><strong>Fix:</strong> Delete workspace → recreate → re-run pipeline from scratch</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 5: Step-by-Step - Connectors -->
+<div class="slide bg-dark">
+  <h2>Step 2: Connectors & Secrets</h2>
+  <div class="scroll-content">
+    <h3>Secrets Created</h3>
+    <table>
+      <tr><th>Secret</th><th>Purpose</th><th>Scope</th></tr>
+      <tr><td><code>aws_access_key_id</code></td><td>AWS authentication</td><td>Project</td></tr>
+      <tr><td><code>aws_secret_access_key</code></td><td>AWS authentication</td><td>Project</td></tr>
+      <tr><td><code>rds_master_password</code></td><td>Database login</td><td>Project</td></tr>
+    </table>
+
+    <h3 style="margin-top:20px;">Connectors Created</h3>
+    <table>
+      <tr><th>Connector</th><th>Type</th><th>Key Detail</th></tr>
+      <tr><td><code>pg_db_schema_repo</code></td><td>Git (Http/Repo)</td><td>→ Liquibase repo in Harness Code</td></tr>
+      <tr><td><code>flyway_db_schema_repo</code></td><td>Git (Http/Repo)</td><td>→ Flyway repo in Harness Code</td></tr>
+      <tr><td><code>pg_rds_dev</code></td><td>JDBC</td><td>→ pgdbdevops (Liquibase)</td></tr>
+      <tr><td><code>flyway_pg_dev</code></td><td>JDBC</td><td>→ pgdbdevops (Flyway)</td></tr>
+      <tr><td><code>flyway_pg_rds</code></td><td>JDBC</td><td>→ pgdbdevops (Flyway QA/Prod)</td></tr>
+    </table>
+
+    <div class="highlight-box" style="margin-top:20px;">
+      <h3>Critical Gotchas</h3>
+      <ul>
+        <li>Connector type must be <code>JDBC</code> (all caps) not <code>Jdbc</code></li>
+        <li>Git connector: <code>"type": "Http", "connectionType": "Repo"</code> — don't swap them!</li>
+        <li>JDBC connectors MUST have <code>delegateSelectors: ["ise-lab"]</code></li>
+        <li>Git URL must match <strong>exactly</strong> where repo was created (account vs project level)</li>
+      </ul>
+    </div>
+
+    <div class="error-block" style="margin-top:16px;">
+      <p><strong>JDBC connector not reaching RDS</strong><br>Delegate couldn't connect — RDS was in private subnet with closed security group</p>
+    </div>
+    <div class="fix-block">
+      <p><strong>Fix:</strong> Made RDS publicly accessible + opened security group port 5432 to 0.0.0.0/0 + added delegate selector</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 6: IaCM Terraform Code -->
+<div class="slide bg-green">
+  <h2>IaCM: The Terraform Code</h2>
+  <div class="scroll-content">
+    <p class="subtitle">Self-contained infrastructure - creates everything from scratch</p>
+    <pre><code>terraform {
+  required_providers {
+    aws = { source = "hashicorp/aws", version = "~> 5.0" }
+  }
+}
+provider "aws" { region = "us-west-2" }
+
+# Dummy vars (workspace passes them but TF creates its own)
+variable "vpc_id" { default = "" }
+variable "subnet_ids" { default = [] }
+variable "db_password" { type = string; sensitive = true }
+
+resource "aws_vpc" "main" {
+  cidr_block = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+}
+
+resource "aws_subnet" "public_a" {
+  vpc_id = aws_vpc.main.id; cidr_block = "10.0.1.0/24"
+  availability_zone = "us-west-2a"; map_public_ip_on_launch = true
+}
+resource "aws_subnet" "public_b" {
+  vpc_id = aws_vpc.main.id; cidr_block = "10.0.2.0/24"
+  availability_zone = "us-west-2b"; map_public_ip_on_launch = true
+}
+
+resource "aws_internet_gateway" "gw" { vpc_id = aws_vpc.main.id }
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+  route { cidr_block = "0.0.0.0/0"; gateway_id = aws_internet_gateway.gw.id }
+}
+
+resource "aws_security_group" "rds" {
+  vpc_id = aws_vpc.main.id
+  ingress { from_port=5432; to_port=5432; protocol="tcp"; cidr_blocks=["0.0.0.0/0"] }
+  egress  { from_port=0; to_port=0; protocol="-1"; cidr_blocks=["0.0.0.0/0"] }
+}
+
+resource "aws_db_subnet_group" "pg" {
+  name       = "pg-db-devops-subnetgrp-v2"
+  subnet_ids = [aws_subnet.public_a.id, aws_subnet.public_b.id]
+}
+
+resource "aws_db_instance" "pg" {
+  identifier           = "pg-db-devops"
+  engine               = "postgres"          # No engine_version! Let AWS choose
+  instance_class       = "db.t3.micro"
+  allocated_storage    = 20
+  db_name              = "pgdbdevops"
+  username             = "dbadmin"
+  password             = var.db_password
+  db_subnet_group_name = aws_db_subnet_group.pg.name
+  vpc_security_group_ids = [aws_security_group.rds.id]
+  publicly_accessible  = true
+  skip_final_snapshot  = true
+}
+
+output "rds_endpoint" { value = aws_db_instance.pg.endpoint }
+output "rds_address"  { value = aws_db_instance.pg.address }</code></pre>
+  </div>
+</div>
+
+<!-- Slide 7: IaCM Workspace & Pipeline -->
+<div class="slide bg-green">
+  <h2>IaCM: Workspace & Pipeline Configuration</h2>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div class="col">
+        <h3>Workspace Settings</h3>
+        <table>
+          <tr><th>Setting</th><th>Value</th></tr>
+          <tr><td>Workspace ID</td><td><code>rds_postgres_workspace</code></td></tr>
+          <tr><td>Provider</td><td>OpenTofu 1.11.2</td></tr>
+          <tr><td>Repository</td><td><code>pg_db_schema</code> (Harness Code)</td></tr>
+          <tr><td>TF Path</td><td><code>terraform/</code></td></tr>
+          <tr><td>Branch</td><td><code>main</code></td></tr>
+          <tr><td>AWS Connector</td><td><code>account.AWS_Connector</code></td></tr>
+          <tr><td>Connector Type</td><td>InheritFromDelegate</td></tr>
+          <tr><td>Delegate Selector</td><td><code>ise-lab</code></td></tr>
+          <tr><td>Cost Estimation</td><td>Enabled</td></tr>
+        </table>
+
+        <h3 style="margin-top:16px;">Workspace Variables</h3>
+        <table>
+          <tr><th>Variable</th><th>Type</th><th>Value</th></tr>
+          <tr><td><code>db_password</code></td><td>Secret</td><td><code>rds_master_password</code></td></tr>
+          <tr><td><code>vpc_id</code></td><td>String</td><td><code>dummy</code> (unused)</td></tr>
+          <tr><td><code>subnet_ids</code></td><td>String</td><td><code>["dummy"]</code> (unused)</td></tr>
+        </table>
+      </div>
+      <div class="col">
+        <h3>Pipeline Flow</h3>
+        <div class="flow">
+          <span class="flow-step">Init</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">Plan</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">Approve</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">Apply</span>
+        </div>
+
+        <h3 style="margin-top:16px;">Pipeline YAML</h3>
+        <pre><code>stages:
+  - stage:
+      type: IACM
+      spec:
+        workspace: rds_postgres_workspace
+        execution:
+          steps:
+            - step:
+                type: IACMTerraformPlugin
+                name: Init
+                spec: { command: init }
+            - step:
+                type: IACMTerraformPlugin
+                name: Plan
+                spec: { command: plan }
+            - step:
+                type: IACMApproval
+                name: Approve
+            - step:
+                type: IACMTerraformPlugin
+                name: Apply
+                spec: { command: apply }</code></pre>
+
+        <h3 style="margin-top:16px;">Destroy Pipeline</h3>
+        <div class="flow">
+          <span class="flow-step">Plan-Destroy</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">Approve</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">Destroy</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 8: IaCM All Errors -->
+<div class="slide bg-red">
+  <h2>IaCM: All 7 Errors & Fixes (17 Runs to Success)</h2>
+  <div class="scroll-content">
+    <div class="error-block"><p><strong>1. engine_version not available</strong><br><code>Cannot find version 15.4 for postgres</code> — tried 15.4, 15.7, 16.4 in us-west-2</p></div>
+    <div class="fix-block"><p>Remove <code>engine_version</code> entirely. Let AWS choose the default.</p></div>
+
+    <div class="error-block"><p><strong>2. Invalid RDS Master Password</strong><br><code>MasterUserPassword is not a valid password</code> — contained <code>/</code>, <code>@</code>, <code>"</code></p></div>
+    <div class="fix-block"><p>Use only alphanumeric + simple special chars (<code>!#$%^&*</code>)</p></div>
+
+    <div class="error-block"><p><strong>3. DBSubnetGroupAlreadyExists</strong><br>Orphaned from previous failed run — TF created it then crashed</p></div>
+    <div class="fix-block"><p>Renamed to <code>pg-db-devops-subnetgrp-v2</code> in Terraform</p></div>
+
+    <div class="error-block"><p><strong>4. Undeclared Variables</strong><br><code>A variable named "vpc_id" was assigned but not declared</code></p></div>
+    <div class="fix-block"><p>Added dummy variable declarations: <code>variable "vpc_id" { default = "" }</code></p></div>
+
+    <div class="error-block"><p><strong>5. AWS Credentials Invalid (401)</strong><br>Project-level <code>aws_rds_connector</code> had placeholder secrets</p></div>
+    <div class="fix-block"><p>Switched to <code>account.AWS_Connector</code> (InheritFromDelegate) — delegate has IAM role</p></div>
+
+    <div class="error-block"><p><strong>6. State Out of Sync</strong><br><code>error reading Security Group: InvalidGroup.NotFound</code> — user deleted VPC manually</p></div>
+    <div class="fix-block"><p>Delete workspace → Recreate → Re-run from scratch (resets TF state)</p></div>
+
+    <div class="error-block"><p><strong>7. JDBC Can't Reach RDS After Provisioning</strong><br>Delegate had no network path to RDS (private subnet, closed SG)</p></div>
+    <div class="fix-block"><p>Three changes: <code>publicly_accessible = true</code> + SG port 5432 open to 0.0.0.0/0 + delegate selector on connector</p></div>
+
+    <div class="highlight-box" style="margin-top:16px;">
+      <h3>Key Learnings</h3>
+      <ul>
+        <li>Use <code>InheritFromDelegate</code> AWS connector if delegate has IAM role</li>
+        <li>Make TF self-contained — don't depend on external VPC/subnet IDs for demos</li>
+        <li>Never manually delete AWS resources while IaCM manages them</li>
+        <li>If state corrupted: delete workspace → recreate → re-apply</li>
+        <li>Always set <code>skip_final_snapshot = true</code> for dev environments</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 9: IaCM Current State -->
+<div class="slide bg-green">
+  <h2>IaCM: Current Infrastructure State</h2>
+  <div class="scroll-content">
+    <h3>Resources Provisioned</h3>
+    <table>
+      <tr><th>Resource</th><th>Status</th><th>Details</th></tr>
+      <tr><td>VPC</td><td><span class="badge badge-success">ACTIVE</span></td><td>10.0.0.0/16, pg-db-devops-vpc</td></tr>
+      <tr><td>Subnet A</td><td><span class="badge badge-success">ACTIVE</span></td><td>10.0.1.0/24, us-west-2a</td></tr>
+      <tr><td>Subnet B</td><td><span class="badge badge-success">ACTIVE</span></td><td>10.0.2.0/24, us-west-2b</td></tr>
+      <tr><td>Internet Gateway</td><td><span class="badge badge-success">ACTIVE</span></td><td>pg-db-devops-igw</td></tr>
+      <tr><td>Route Table</td><td><span class="badge badge-success">ACTIVE</span></td><td>0.0.0.0/0 → IGW</td></tr>
+      <tr><td>Security Group</td><td><span class="badge badge-success">ACTIVE</span></td><td>Port 5432 open (0.0.0.0/0)</td></tr>
+      <tr><td>DB Subnet Group</td><td><span class="badge badge-success">ACTIVE</span></td><td>pg-db-devops-subnetgrp-v2</td></tr>
+      <tr><td>RDS Instance</td><td><span class="badge badge-success">ACTIVE</span></td><td>pg-db-devops (db.t3.micro)</td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">Connection Details</h3>
+    <table>
+      <tr><th>Property</th><th>Value</th></tr>
+      <tr><td>Endpoint</td><td><code>pg-db-devops.cvmooc4ymezl.us-west-2.rds.amazonaws.com:5432</code></td></tr>
+      <tr><td>Database</td><td><code>pgdbdevops</code></td></tr>
+      <tr><td>Username</td><td><code>dbadmin</code></td></tr>
+      <tr><td>Engine</td><td>PostgreSQL (AWS default version)</td></tr>
+      <tr><td>Instance Class</td><td>db.t3.micro</td></tr>
+      <tr><td>Storage</td><td>20 GB</td></tr>
+      <tr><td>Region</td><td>us-west-2</td></tr>
+      <tr><td>Publicly Accessible</td><td>Yes</td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">What's Running on This Database</h3>
+    <div class="two-col">
+      <div class="col">
+        <div class="card">
+          <h3>Liquibase Tables</h3>
+          <p><code>users</code>, <code>orders</code><br>
+          + <code>databasechangelog</code><br>
+          + <code>databasechangeloglock</code></p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3>Flyway Tables (fw_ prefix)</h3>
+          <p><code>fw_customers</code>, <code>fw_products</code>, <code>fw_orders</code>, <code>fw_order_items</code><br>
+          + <code>flyway_schema_history</code></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 10: Liquibase Setup -->
+<div class="slide bg-blue">
+  <h2>Step 3: Liquibase Setup</h2>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div class="col">
+        <h3>Repository Structure</h3>
+        <pre><code>pg_db_schema/
+├── changelog.yml
+├── sql/
+│   ├── V1__init.sql
+│   └── V2__add_orders_index.sql
+└── terraform/
+    └── main.tf</code></pre>
+
+        <h3>changelog.yml</h3>
+        <pre><code>databaseChangeLog:
+  - includeAll:
+      path: sql</code></pre>
+
+        <h3>DB Schema Config</h3>
+        <pre><code>{
+  "identifier": "pg_schema",
+  "name": "PG Schema",
+  "migrationType": "Liquibase",
+  "type": "Repository",
+  "changelog": {
+    "connector": "pg_db_schema_repo",
+    "location": "changelog.yml"
+  }
+}</code></pre>
+      </div>
+      <div class="col">
+        <h3>Instances</h3>
+        <table>
+          <tr><th>Instance</th><th>Context</th><th>Branch</th></tr>
+          <tr><td><code>pg_dev</code></td><td>dev</td><td>main</td></tr>
+          <tr><td><code>pg_qa</code></td><td>qa</td><td>main</td></tr>
+          <tr><td><code>pg_prod</code></td><td>prod</td><td>main</td></tr>
+        </table>
+
+        <h3 style="margin-top:20px;">Pipeline Steps</h3>
+        <div class="flow">
+          <span class="flow-step">DBSchemaApply</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-step">On Failure: DBSchemaRollback</span>
+        </div>
+
+        <h3 style="margin-top:20px;">Rollback</h3>
+        <p>Uses <code>changeSetCount: N</code> to roll back N changesets.</p>
+        <p><strong>Requires</strong> explicit <code>--rollback</code> directives in SQL:</p>
+        <pre><code>--changeset author:1
+CREATE TABLE foo (...);
+--rollback DROP TABLE foo;</code></pre>
+        <p style="color:#ff6b6b;">Without rollback SQL → rollback FAILS (expected)</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 7: Flyway Setup -->
+<div class="slide bg-orange">
+  <h2>Step 4: Flyway Setup</h2>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div class="col">
+        <h3>Repository Structure</h3>
+        <pre><code>flyway_db_schema/
+├── flyway.conf
+└── sql/
+    ├── V10__initial_schema.sql
+    ├── V11__add_indexes.sql
+    ├── V12__add_audit_columns.sql
+    ├── U12__undo_audit_columns.sql
+    ├── V13__hotfix_shipping.sql
+    └── U13__undo_hotfix_shipping.sql</code></pre>
+
+        <h3>flyway.conf</h3>
+        <pre><code>flyway.locations=filesystem:sql
+flyway.outOfOrder=true
+flyway.ignoreMigrationPatterns=*:missing</code></pre>
+
+        <h3>Key Differences from Liquibase</h3>
+        <ul>
+          <li><code>location</code> = folder path (not a file)</li>
+          <li>Versioned files: <code>V&lt;num&gt;__desc.sql</code></li>
+          <li>Undo files: <code>U&lt;num&gt;__desc.sql</code></li>
+          <li>No <code>changeSetCount</code> for rollback</li>
+          <li><strong>MUST</strong> add <code>migrationType: Flyway</code> to step spec</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Instances</h3>
+        <table>
+          <tr><th>Instance</th><th>Context</th><th>Branch</th></tr>
+          <tr><td><code>flyway_dev</code></td><td>dev</td><td>main</td></tr>
+          <tr><td><code>flyway_qa</code></td><td>qa</td><td>main</td></tr>
+          <tr><td><code>flyway_prod</code></td><td>prod</td><td>main</td></tr>
+          <tr><td><code>flyway_hotfix</code></td><td>hotfix</td><td>hotfix/add-shipping-address</td></tr>
+        </table>
+
+        <h3 style="margin-top:20px;">Pipeline Step (Critical!)</h3>
+        <pre><code>- step:
+    type: DBSchemaApply
+    spec:
+      connectorRef: account.harnessImage
+      migrationType: Flyway  # REQUIRED!
+      dbSchema: flyway_schema
+      dbInstance: flyway_dev</code></pre>
+
+        <h3 style="margin-top:20px;">Branches</h3>
+        <ul>
+          <li><code>main</code> — production-ready migrations</li>
+          <li><code>dev</code> — development testing</li>
+          <li><code>release/v1</code> — release candidate</li>
+          <li><code>hotfix/add-shipping-address</code> — emergency fix</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 8: Pipeline Anatomy -->
+<div class="slide bg-dark">
+  <h2>Pipeline YAML Anatomy</h2>
+  <div class="scroll-content">
+    <div class="highlight-box">
+      <p><strong>The #1 Rule:</strong> Every DB DevOps step runs inside a Step Group with KubernetesDirect infrastructure</p>
+    </div>
+    <pre><code>pipeline:
+  name: My DB Pipeline
+  identifier: my_pipeline
+  stages:
+    - stage:
+        name: Deploy
+        type: Custom                              # Always "Custom"
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: db_ops
+                  identifier: db_ops
+                  steps:
+                    - step:
+                        type: DBSchemaApply       # or DBSchemaRollback
+                        name: Apply
+                        spec:
+                          connectorRef: account.harnessImage  # For image pull
+                          migrationType: Flyway   # ONLY for Flyway!
+                          dbSchema: my_schema
+                          dbInstance: my_instance
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect         # MUST be K8s
+                    spec:
+                      connectorRef: account.sacluster  # K8s connector
+                      namespace: harness-delegate-ng</code></pre>
+
+    <h3 style="margin-top:20px;">What Goes Where</h3>
+    <table>
+      <tr><th>Field</th><th>Value</th><th>Purpose</th></tr>
+      <tr><td><code>stepGroupInfra.connectorRef</code></td><td><code>account.sacluster</code></td><td>K8s cluster to run container</td></tr>
+      <tr><td><code>step.spec.connectorRef</code></td><td><code>account.harnessImage</code></td><td>Docker registry for image pull</td></tr>
+      <tr><td><code>stepGroupInfra.namespace</code></td><td><code>harness-delegate-ng</code></td><td>K8s namespace where delegate runs</td></tr>
+    </table>
+
+    <div class="error-block" style="margin-top:16px;">
+      <p><strong>ClassCastException</strong> — if you put <code>account.harnessImage</code> in stepGroupInfra (it's Docker, not K8s!)</p>
+    </div>
+    <div class="fix-block">
+      <p><strong>Fix:</strong> <code>account.sacluster</code> for infra, <code>account.harnessImage</code> for step connectorRef</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 9: All Pipelines -->
+<div class="slide bg-green">
+  <h2>All Pipelines - Tested & Passing</h2>
+  <div class="scroll-content">
+    <h3>Liquibase Pipelines</h3>
+    <table>
+      <tr><th>Pipeline</th><th>Purpose</th><th>Status</th></tr>
+      <tr><td><code>db_schema_deploy_pipeline</code></td><td>Deploy to Dev + auto-rollback on failure</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td>Full Promotion</td><td>Dev → QA → Prod sequential</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td>Rollback (with SQL)</td><td>Demonstrates successful rollback</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td>Rollback (no SQL)</td><td>Demonstrates expected failure</td><td><span class="badge badge-error">EXPECTED FAIL</span></td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">Flyway Pipelines</h3>
+    <table>
+      <tr><th>Pipeline</th><th>Purpose</th><th>Status</th></tr>
+      <tr><td><code>flyway_deploy_dev</code></td><td>Migrate all pending to Dev</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td><code>flyway_full_promotion</code></td><td>Dev → QA → Prod sequential</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td><code>flyway_hotfix_deploy</code></td><td>Deploy from hotfix branch</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td><code>flyway_rollback</code></td><td>Undo last migration (U file)</td><td><span class="badge badge-success">PASS</span></td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">IaCM Pipelines</h3>
+    <table>
+      <tr><th>Pipeline</th><th>Purpose</th><th>Status</th></tr>
+      <tr><td>IaCM Provision</td><td>Init → Plan → Apply (create RDS)</td><td><span class="badge badge-success">PASS</span></td></tr>
+      <tr><td>IaCM Destroy</td><td>Tear down infrastructure</td><td><span class="badge badge-info">AVAILABLE</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Slide 10: All Errors & Fixes -->
+<div class="slide bg-red">
+  <h2>Every Error We Hit & How We Fixed It</h2>
+  <div class="scroll-content">
+    <div class="error-block"><p><strong>1. "Steps of this type are only available when the DB Schema is of type Liquibase"</strong></p></div>
+    <div class="fix-block"><p>Add <code>migrationType: Flyway</code> to step spec</p></div>
+
+    <div class="error-block"><p><strong>2. ClassCastException on pipeline execution</strong></p></div>
+    <div class="fix-block"><p><code>stepGroupInfra.connectorRef</code> must be <code>account.sacluster</code> (K8s), NOT <code>account.harnessImage</code> (Docker)</p></div>
+
+    <div class="error-block"><p><strong>3. JDBC connector test fails / connection timeout</strong></p></div>
+    <div class="fix-block"><p>Add <code>delegateSelectors: ["ise-lab"]</code> + make RDS publicly accessible + open SG on port 5432</p></div>
+
+    <div class="error-block"><p><strong>4. Flyway "column customer_id does not exist"</strong></p></div>
+    <div class="fix-block"><p>Table name collision with Liquibase tables on same DB. Used <code>fw_</code> prefix for all Flyway tables</p></div>
+
+    <div class="error-block"><p><strong>5. Flyway applying stale migration files</strong></p></div>
+    <div class="fix-block"><p>Git connector URL was wrong (project-level URL but repo was at account level). Fixed URL to match actual repo path</p></div>
+
+    <div class="error-block"><p><strong>6. "ChangeSetCount is not supported for flyway migration type"</strong></p></div>
+    <div class="fix-block"><p>Remove <code>changeSetCount</code> from Flyway rollback step. Flyway undo doesn't use it</p></div>
+
+    <div class="error-block"><p><strong>7. "No undo migration found for version: 13"</strong></p></div>
+    <div class="fix-block"><p>Create <code>U13__undo_*.sql</code> file + add V13 to main branch so rollback step can find it</p></div>
+
+    <div class="error-block"><p><strong>8. Flyway history conflicts after renaming files</strong></p></div>
+    <div class="fix-block"><p>Use higher version numbers (V10+) + <code>flyway.ignoreMigrationPatterns=*:missing</code> in flyway.conf</p></div>
+
+    <div class="error-block"><p><strong>9. Terraform engine_version not available</strong></p></div>
+    <div class="fix-block"><p>Remove <code>engine_version</code> attribute — let AWS choose default for the region</p></div>
+
+    <div class="error-block"><p><strong>10. IaCM workspace state corrupted</strong></p></div>
+    <div class="fix-block"><p>Delete workspace → recreate with same config → re-run pipeline from Init</p></div>
+  </div>
+</div>
+
+<!-- Slide 11: Customer Implementation Guide -->
+<div class="slide bg-purple">
+  <h2>Customer Implementation Playbook</h2>
+  <div class="scroll-content">
+    <h3>Phase 1: Prerequisites (Day 0)</h3>
+    <div class="flow">
+      <span class="flow-step">Install Delegate</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Verify Network Access</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Create Secrets</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Create Connectors</span>
+    </div>
+    <ul>
+      <li>Delegate must have: network access to DB, Docker pull capability</li>
+      <li>Test JDBC connector BEFORE creating schemas</li>
+      <li>Verify Git connector can clone the repo</li>
+    </ul>
+
+    <h3 style="margin-top:20px;">Phase 2: Schema Setup (Day 1)</h3>
+    <div class="flow">
+      <span class="flow-step">Create Git Repo</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Add Migrations</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Create DB Schema</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Create Instances</span>
+    </div>
+    <ul>
+      <li>Choose Liquibase vs Flyway based on team preference</li>
+      <li>Start with Dev instance only, add QA/Prod later</li>
+      <li>Use separate databases or table prefixes if both tools on same DB</li>
+    </ul>
+
+    <h3 style="margin-top:20px;">Phase 3: Pipeline Creation (Day 1-2)</h3>
+    <div class="flow">
+      <span class="flow-step">Create Deploy Pipeline</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Test on Dev</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Add Promotion Stages</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">Add Rollback</span>
+    </div>
+    <ul>
+      <li>Start simple: 1 stage, 1 step, verify it works</li>
+      <li>Add stages incrementally (QA, Prod)</li>
+      <li>Configure rollback as safety net</li>
+    </ul>
+
+    <h3 style="margin-top:20px;">Phase 4: Day-2 Operations</h3>
+    <ul>
+      <li>Feature branch → Add migration → PR → Merge → Deploy pipeline</li>
+      <li>Hotfix: separate branch + instance for emergency fixes</li>
+      <li>Always test rollback capability before going to production</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Slide 12: Execution Flow -->
+<div class="slide bg-dark">
+  <h2>What Happens Inside a Pipeline Run</h2>
+  <div class="scroll-content">
+    <h3>Flyway Pipeline Execution Steps (actual from logs)</h3>
+    <table>
+      <tr><th>#</th><th>Step</th><th>What It Does</th></tr>
+      <tr><td>1</td><td><strong>Resource Constraint</strong></td><td>Acquires execution slot</td></tr>
+      <tr><td>2</td><td><strong>Initialize Container</strong></td><td>Spins up Flyway container on K8s</td></tr>
+      <tr><td>3</td><td><strong>Clone Codebase</strong></td><td>Clones Git repo via connector</td></tr>
+      <tr><td>4</td><td><strong>Import ChangeSets</strong></td><td>Reads migration files, determines pending</td></tr>
+      <tr><td>5</td><td><strong>Preview SQL</strong></td><td>Shows what SQL will execute (audit trail)</td></tr>
+      <tr><td>6</td><td><strong>Repair Migrations</strong></td><td>Fixes checksums in history table</td></tr>
+      <tr><td>7</td><td><strong>Apply Schema</strong></td><td>Executes pending migrations against DB</td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">Rollback Execution Steps</h3>
+    <table>
+      <tr><th>#</th><th>Step</th><th>What It Does</th></tr>
+      <tr><td>1</td><td><strong>Initialize Container</strong></td><td>Spins up container</td></tr>
+      <tr><td>2</td><td><strong>Clone Codebase</strong></td><td>Gets undo files from repo</td></tr>
+      <tr><td>3</td><td><strong>Preview SQL</strong></td><td>Shows undo SQL that will run</td></tr>
+      <tr><td>4</td><td><strong>Undo Schema</strong></td><td>Executes the U file SQL</td></tr>
+    </table>
+
+    <div class="highlight-box" style="margin-top:20px;">
+      <p><strong>Timeline:</strong> A typical migration pipeline takes ~60-90 seconds from trigger to completion (including container startup and Git clone).</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 13: Hotfix Workflow -->
+<div class="slide bg-orange">
+  <h2>Hotfix Workflow (Flyway)</h2>
+  <div class="scroll-content">
+    <h3>The Scenario</h3>
+    <p>Production has a bug. You need to add a <code>shipping_address</code> column to <code>fw_orders</code> immediately — can't wait for normal release cycle.</p>
+
+    <h3 style="margin-top:20px;">Steps</h3>
+    <ol>
+      <li><strong>Create hotfix branch:</strong> <code>hotfix/add-shipping-address</code> from main</li>
+      <li><strong>Add migration:</strong> <code>sql/V13__hotfix_add_shipping_address.sql</code></li>
+      <li><strong>DB Instance exists:</strong> <code>flyway_hotfix</code> pointing to that branch</li>
+      <li><strong>Run pipeline:</strong> <code>flyway_hotfix_deploy</code> targets the hotfix instance</li>
+      <li><strong>Verify in DB:</strong> Column added successfully</li>
+      <li><strong>Merge to main:</strong> Add V13 + U13 to main for future rollback support</li>
+    </ol>
+
+    <h3 style="margin-top:20px;">The SQL</h3>
+    <pre><code>-- V13__hotfix_add_shipping_address.sql
+ALTER TABLE fw_orders ADD COLUMN IF NOT EXISTS shipping_address TEXT;
+ALTER TABLE fw_orders ADD COLUMN IF NOT EXISTS shipping_city VARCHAR(100);
+ALTER TABLE fw_orders ADD COLUMN IF NOT EXISTS shipping_zip VARCHAR(20);
+
+-- U13__undo_hotfix_shipping_address.sql (for rollback)
+ALTER TABLE fw_orders DROP COLUMN IF EXISTS shipping_zip;
+ALTER TABLE fw_orders DROP COLUMN IF EXISTS shipping_city;
+ALTER TABLE fw_orders DROP COLUMN IF EXISTS shipping_address;</code></pre>
+
+    <div class="highlight-box" style="margin-top:16px;">
+      <p><strong>Key Learning:</strong> The undo file must exist on the branch that the instance reads from. If the rollback instance reads from <code>main</code>, the U file must be on <code>main</code>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 14: Comparison Table -->
+<div class="slide bg-blue">
+  <h2>Liquibase vs Flyway - Side by Side</h2>
+  <div class="scroll-content">
+    <table>
+      <tr><th>Aspect</th><th>Liquibase</th><th>Flyway</th></tr>
+      <tr><td><strong>Schema location field</strong></td><td><code>changelog.yml</code> (file)</td><td><code>sql</code> (folder)</td></tr>
+      <tr><td><strong>Migration format</strong></td><td>Changesets in changelog</td><td><code>V&lt;N&gt;__name.sql</code></td></tr>
+      <tr><td><strong>Undo format</strong></td><td><code>--rollback</code> in same file</td><td>Separate <code>U&lt;N&gt;__name.sql</code></td></tr>
+      <tr><td><strong>Pipeline step</strong></td><td><code>DBSchemaApply</code></td><td><code>DBSchemaApply</code> + <code>migrationType: Flyway</code></td></tr>
+      <tr><td><strong>Rollback param</strong></td><td><code>changeSetCount: N</code></td><td>Not supported (auto-undo last)</td></tr>
+      <tr><td><strong>Context filtering</strong></td><td>Built-in (<code>context:dev,qa</code>)</td><td>Use separate instances</td></tr>
+      <tr><td><strong>History table</strong></td><td><code>databasechangelog</code></td><td><code>flyway_schema_history</code></td></tr>
+      <tr><td><strong>Auto repair</strong></td><td>No</td><td>Yes (Repair step in pipeline)</td></tr>
+      <tr><td><strong>Out of order</strong></td><td>Supported</td><td><code>flyway.outOfOrder=true</code></td></tr>
+      <tr><td><strong>Config file</strong></td><td><code>changelog.yml</code></td><td><code>flyway.conf</code></td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">When to Use Which?</h3>
+    <div class="two-col">
+      <div class="col">
+        <div class="card">
+          <h3>Choose Liquibase If...</h3>
+          <ul>
+            <li>You need context-based env filtering</li>
+            <li>You want XML/YAML changelogs (not just SQL)</li>
+            <li>You need DB-agnostic migrations</li>
+            <li>You want built-in diff/snapshot tools</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3>Choose Flyway If...</h3>
+          <ul>
+            <li>Your team prefers plain SQL</li>
+            <li>You want simplicity (just files in a folder)</li>
+            <li>You're already using Flyway CLI</li>
+            <li>You want clear undo separation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 15: Quick Reference -->
+<div class="slide bg-dark">
+  <h2>Quick Reference - API Cheat Sheet</h2>
+  <div class="scroll-content">
+    <h3>DB Schema API</h3>
+    <pre><code># Create Schema
+POST https://app.harness.io/v1/orgs/{org}/projects/{project}/dbschema
+Headers: x-api-key, Harness-Account, Content-Type: application/json
+
+# Create Instance
+POST https://app.harness.io/v1/orgs/{org}/projects/{project}/dbschema/{schema}/instance
+
+# Get Schema
+GET https://app.harness.io/v1/orgs/{org}/projects/{project}/dbschema/{schema}</code></pre>
+
+    <h3 style="margin-top:16px;">Pipeline API</h3>
+    <pre><code># Create Pipeline
+POST https://app.harness.io/pipeline/api/pipelines?accountIdentifier=...&orgIdentifier=...&projectIdentifier=...
+Content-Type: application/yaml
+
+# Update Pipeline
+PUT https://app.harness.io/pipeline/api/pipelines/{pipeline_id}?...
+Content-Type: application/yaml
+
+# Execute Pipeline
+POST https://app.harness.io/pipeline/api/pipeline/execute/{pipeline_id}?...&moduleType=PMS
+Content-Type: application/json
+Body: {}
+
+# Check Execution
+GET https://app.harness.io/pipeline/api/pipelines/execution/v2/{execution_id}?...</code></pre>
+
+    <h3 style="margin-top:16px;">Connector API</h3>
+    <pre><code># Create Connector
+POST https://app.harness.io/ng/api/connectors?accountIdentifier=...
+Content-Type: application/json
+
+# Update Connector
+PUT https://app.harness.io/ng/api/connectors?accountIdentifier=...
+
+# Test Connector
+POST https://app.harness.io/ng/api/connectors/testConnection/{identifier}?...</code></pre>
+
+    <h3 style="margin-top:16px;">Harness Code API</h3>
+    <pre><code># Create Repo
+POST https://app.harness.io/code/api/v1/repos?accountIdentifier=...
+
+# Commit Files
+POST https://app.harness.io/code/api/v1/repos/{repo_path}/+/commits?accountIdentifier=...
+
+# Create Branch
+POST https://app.harness.io/code/api/v1/repos/{repo_path}/+/branches?accountIdentifier=...</code></pre>
+  </div>
+</div>
+
+<!-- Slide 16: Summary -->
+<div class="slide bg-purple">
+  <h2>Summary & Key Takeaways</h2>
+  <div class="scroll-content">
+    <div class="card-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="card">
+        <h3>What Works</h3>
+        <ul>
+          <li>Full Liquibase lifecycle (deploy + rollback)</li>
+          <li>Full Flyway lifecycle (deploy + undo)</li>
+          <li>Multi-env promotion (Dev → QA → Prod)</li>
+          <li>Hotfix workflow (branch-based deploy)</li>
+          <li>IaCM infrastructure provisioning</li>
+          <li>Both tools on same database (with prefixes)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Critical Remember List</h3>
+        <ul>
+          <li><code>JDBC</code> not <code>Jdbc</code> for connector type</li>
+          <li><code>account.sacluster</code> for stepGroupInfra</li>
+          <li><code>migrationType: Flyway</code> in every Flyway step</li>
+          <li>No <code>changeSetCount</code> for Flyway rollback</li>
+          <li>Git connector URL must match actual repo location</li>
+          <li>Delegate selectors on JDBC connectors</li>
+          <li>Undo files must be on the branch the instance reads</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="highlight-box" style="margin-top:30px;">
+      <h3>For Customer Demos</h3>
+      <ol>
+        <li>Show the architecture diagram (Git → Schema → Instance → Pipeline)</li>
+        <li>Demo a simple deploy pipeline first (show the steps in UI)</li>
+        <li>Then show promotion (Dev → QA → Prod in one pipeline)</li>
+        <li>Show rollback capability (safety net)</li>
+        <li>Show hotfix workflow (real-world scenario)</li>
+        <li>Explain the error/fix journey — shows robustness of platform</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button onclick="prevSlide()">← Prev</button>
+  <span class="slide-counter"><span id="current">1</span> / <span id="total">20</span></span>
+  <button onclick="nextSlide()">Next →</button>
+</div>
+
+<script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const totalSlides = slides.length;
+document.getElementById('total').textContent = totalSlides;
+
+function showSlide(n) {
+  slides[currentSlide].classList.remove('active');
+  currentSlide = (n + totalSlides) % totalSlides;
+  slides[currentSlide].classList.add('active');
+  document.getElementById('current').textContent = currentSlide + 1;
+}
+
+function nextSlide() { showSlide(currentSlide + 1); }
+function prevSlide() { showSlide(currentSlide - 1); }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+});
+
+// Touch support
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', (e) => {
+  const diff = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(diff) > 50) { diff > 0 ? prevSlide() : nextSlide(); }
+});
+</script>
+
+</body>
+</html>
