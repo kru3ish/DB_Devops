@@ -1,5 +1,4 @@
 -- V10 Initial Schema for Flyway (SQL Server)
-
 CREATE TABLE fw_customers (
     id INT IDENTITY(1,1) PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
