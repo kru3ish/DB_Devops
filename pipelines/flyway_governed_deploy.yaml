@@ -1,0 +1,127 @@
+pipeline:
+  name: Flyway Governed Deploy
+  identifier: flyway_governed_deploy
+  projectIdentifier: default_project
+  orgIdentifier: default
+  tags: {}
+  stages:
+    - stage:
+        name: Preview and Approve
+        identifier: preview_and_approve
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: preview
+                  identifier: preview
+                  steps:
+                    - step:
+                        type: DBSchemaUpdateSQL
+                        name: Preview SQL
+                        identifier: preview_sql
+                        spec:
+                          connectorRef: account.harnessImage
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_dev
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+              - step:
+                  type: HarnessApproval
+                  name: Review SQL Changes
+                  identifier: review_sql_changes
+                  spec:
+                    approvalMessage: "Please review the following SQL that will be applied to the database."
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - account._account_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+                  timeout: 1d
+              - stepGroup:
+                  name: deploy
+                  identifier: deploy
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate
+                        identifier: flyway_migrate
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_dev
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+        tags: {}
+    - stage:
+        name: Promote to QA
+        identifier: promote_to_qa
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: qa_preview
+                  identifier: qa_preview
+                  steps:
+                    - step:
+                        type: DBSchemaUpdateSQL
+                        name: Preview QA SQL
+                        identifier: preview_qa_sql
+                        spec:
+                          connectorRef: account.harnessImage
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_qa
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+              - step:
+                  type: HarnessApproval
+                  name: Approve QA Deploy
+                  identifier: approve_qa_deploy
+                  spec:
+                    approvalMessage: "Approve QA deployment after reviewing preview SQL output."
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - account._account_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+                  timeout: 1d
+              - stepGroup:
+                  name: qa_deploy
+                  identifier: qa_deploy
+                  steps:
+                    - step:
+                        type: DBSchemaApply
+                        name: Flyway Migrate QA
+                        identifier: flyway_migrate_qa
+                        spec:
+                          connectorRef: account.harnessImage
+                          migrationType: Flyway
+                          dbSchema: flyway_schema
+                          dbInstance: flyway_qa
+                        timeout: 10m
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: account.sacluster
+                      namespace: harness-delegate-ng
+        tags: {}
